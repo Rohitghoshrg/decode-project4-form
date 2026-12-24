@@ -4,14 +4,20 @@ const fullName = document.getElementById("fullName");
 const email = document.getElementById("email");
 const password = document.getElementById("password");
 const confirmPassword = document.getElementById("confirmPassword");
-const successMessage = document.getElementById("successMessage");
+const formView = document.getElementById("formView");
+const successView = document.getElementById("successView");
+const strengthText = document.getElementById("strengthText");
+const strengthBars = document.querySelectorAll(".strength-bars span");
 
 // Show an error message below an input
 function showError(input, message) {
     const error = document.getElementById(input.id + "Error");
     error.textContent = message;
-    input.classList.add("invalid");
     input.classList.remove("valid");
+    // Restart the shake animation
+    input.classList.remove("invalid");
+    void input.offsetWidth;
+    input.classList.add("invalid");
 }
 
 // Clear the error and mark the input as valid
@@ -63,10 +69,39 @@ function checkConfirmPassword() {
     return true;
 }
 
+// Password strength: length, cases, number, symbol
+function updateStrength() {
+    const value = password.value;
+    let score = 0;
+    if (value.length >= 8) score++;
+    if (/[a-z]/.test(value) && /[A-Z]/.test(value)) score++;
+    if (/\d/.test(value)) score++;
+    if (/[^A-Za-z0-9]/.test(value)) score++;
+
+    const labels = ["Use 8+ characters", "Weak password", "Fair password", "Good password", "Strong password"];
+    strengthBars.forEach(function (bar, index) {
+        bar.className = index < score ? "on-" + score : "";
+    });
+    strengthText.textContent = value === "" ? labels[0] : labels[score];
+}
+
+// Show / hide password buttons
+document.querySelectorAll(".eye").forEach(function (button) {
+    button.addEventListener("click", function () {
+        const input = document.getElementById(button.dataset.target);
+        const showing = input.type === "text";
+        input.type = showing ? "password" : "text";
+        button.classList.toggle("on", !showing);
+        button.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+        input.focus();
+    });
+});
+
 // Check each field while the user is typing
 fullName.addEventListener("input", checkFullName);
 email.addEventListener("input", checkEmail);
 password.addEventListener("input", function () {
+    updateStrength();
     checkPassword();
     if (confirmPassword.value !== "") {
         checkConfirmPassword();
@@ -84,16 +119,24 @@ form.addEventListener("submit", function (event) {
     const isConfirmValid = checkConfirmPassword();
 
     if (isNameValid && isEmailValid && isPasswordValid && isConfirmValid) {
-        successMessage.textContent = "Account created successfully!";
-        successMessage.classList.add("show");
-        form.reset();
-
-        // Remove the green borders after resetting the form
-        document.querySelectorAll("input").forEach(function (input) {
-            input.classList.remove("valid", "invalid");
-        });
-    } else {
-        successMessage.textContent = "";
-        successMessage.classList.remove("show");
+        formView.hidden = true;
+        successView.hidden = false;
     }
+});
+
+// Back to the form from the success screen
+document.getElementById("againBtn").addEventListener("click", function () {
+    form.reset();
+    document.querySelectorAll("input").forEach(function (input) {
+        input.classList.remove("valid", "invalid");
+        if (input.id === "password" || input.id === "confirmPassword") {
+            input.type = "password";
+        }
+    });
+    document.querySelectorAll(".eye").forEach(function (button) {
+        button.classList.remove("on");
+    });
+    updateStrength();
+    successView.hidden = true;
+    formView.hidden = false;
 });
